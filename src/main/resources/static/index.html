@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Publisher Operations</title>
+    <link rel="icon" type="image/png" href="/favicon.png?v=2">
+    <link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div class="brand-group">
+                <img src="/favicon.png" alt="Publisher Logo" class="topbar-logo">
+                <div>
+                    <h1>Game Publisher Operations</h1>
+                    <p class="subtitle">Portfolio, Studio Contracts &amp; Store Distribution Management</p>
+                </div>
+            </div>
+            <button id="refreshBtn" class="btn btn-outline-light" onclick="loadAllData()">Refresh Data</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- KPI Summary Strip -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <span class="kpi-label">Publishers</span>
+                <strong id="kpiPublishers" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Games &amp; Contracts</span>
+                <strong id="kpiGames" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Digital Stores</span>
+                <strong id="kpiStores" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Store Listings</span>
+                <strong id="kpiListings" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card highlight">
+                <span class="kpi-label">Committed Budget</span>
+                <strong id="kpiBudget" class="kpi-value">$0</strong>
+            </div>
+        </section>
+
+        <!-- Full-Width Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="distribution" onclick="switchTab('distribution')">
+                Store Distribution
+            </button>
+            <button class="tab-btn" data-tab="hierarchy" onclick="switchTab('hierarchy')">
+                Publishers &amp; Studios
+            </button>
+            <button class="tab-btn" data-tab="builds" onclick="switchTab('builds')">
+                Build Releases
+            </button>
+        </nav>
+
+        <!-- TAB 1: STORE DISTRIBUTION -->
+        <section id="tab-distribution" class="tab-panel active">
+            <div class="two-col">
+                <div class="stack">
+                    <div class="card">
+                        <h2>Add Digital Store</h2>
+                        <p class="hint">Register a storefront platform and revenue share rate.</p>
+                        <form id="createStoreForm" class="form-grid">
+                            <div class="field">
+                                <label>Store Name</label>
+                                <input type="text" id="storeName" placeholder="e.g. Steam" required>
+                            </div>
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Platform Type</label>
+                                    <select id="platformType">
+                                        <option value="PC">PC</option>
+                                        <option value="CONSOLE">CONSOLE</option>
+                                        <option value="MOBILE">MOBILE</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>Store Cut (%)</label>
+                                    <input type="number" step="0.1" id="commissionPercent" placeholder="30.0" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Add Digital Store</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h2>Publish Game to Store</h2>
+                        <p class="hint">Assign a game title to a storefront with pricing and release date.</p>
+                        <form id="createListingForm" class="form-grid">
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Game Title</label>
+                                    <select id="listingGameSelect" required></select>
+                                </div>
+                                <div class="field">
+                                    <label>Digital Store</label>
+                                    <select id="listingStoreSelect" required></select>
+                                </div>
+                            </div>
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Listing Price ($)</label>
+                                    <input type="number" step="0.01" id="listingPrice" placeholder="19.99" required>
+                                </div>
+                                <div class="field">
+                                    <label>Release Date</label>
+                                    <input type="date" id="listingDate" required>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label>Store Page URL</label>
+                                <input type="url" id="listingUrl" placeholder="https://store.steampowered.com/app/..." required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Publish Listing</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Right Column: Exact Matched Height + Scrollable Table -->
+                <div class="right-col-stack">
+                    <div class="card fixed-top-card">
+                        <h2>Registered Digital Stores</h2>
+                        <div id="storesList" class="pill-grid stores-fixed-box">
+                            <p class="muted">No digital stores registered yet.</p>
+                        </div>
+                    </div>
+
+                    <div class="card stretch-card">
+                        <div class="card-header-bar">
+                            <h2>Active Store Listings</h2>
+                            <div class="search-box">
+                                <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <input
+                                    type="text"
+                                    id="listingSearchInput"
+                                    class="search-input"
+                                    placeholder="Search game..."
+                                    oninput="renderStoresAndListings()"
+                                >
+                            </div>
+                        </div>
+                        <div class="table-wrap scroll-table-wrap">
+                            <table class="fixed-table">
+                                <colgroup>
+                                    <col style="width: 46px;">
+                                    <col style="width: 24%;">
+                                    <col style="width: 26%;">
+                                    <col style="width: 12%;">
+                                    <col style="width: 112px;">
+                                    <col style="width: 132px;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Game</th>
+                                        <th>Digital Store</th>
+                                        <th>Price</th>
+                                        <th>Release Date</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="listingsTableBody">
+                                    <tr><td colspan="6" class="muted">No store listings yet.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: PUBLISHERS & STUDIOS -->
+        <section id="tab-hierarchy" class="tab-panel">
+            <div class="three-col mb-lg">
+                <!-- Card 1: Publisher -->
+                <div class="card equal-card">
+                    <h3>New Publisher</h3>
+                    <form id="createPublisherForm" class="form-grid">
+                        <div class="field">
+                            <label>Publisher Name</label>
+                            <input type="text" id="pubName" placeholder="Raw Fury Interactive" required>
+                        </div>
+                        <div class="field">
+                            <label>Headquarters</label>
+                            <input type="text" id="pubHq" placeholder="Stockholm, Sweden" required>
+                        </div>
+                        <div class="field">
+                            <label>Website</label>
+                            <input type="url" id="pubWebsite" placeholder="https://rawfury.com" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Publisher</button>
+                    </form>
+                </div>
+
+                <!-- Card 2: Developer Studio -->
+                <div class="card equal-card">
+                    <h3>New Developer Studio</h3>
+                    <form id="createStudioForm" class="form-grid">
+                        <div class="field">
+                            <label>Parent Publisher</label>
+                            <select id="studioPublisherSelect" required></select>
+                        </div>
+                        <div class="field">
+                            <label>Studio Name</label>
+                            <input type="text" id="studioName" placeholder="PeckStone Games" required>
+                        </div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>Country</label>
+                                <input type="text" id="studioCountry" placeholder="Turkey" required>
+                            </div>
+                            <div class="field">
+                                <label>Team Size</label>
+                                <input type="number" id="studioSize" placeholder="4" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Studio</button>
+                    </form>
+                </div>
+
+                <!-- Card 3: Game & Contract -->
+                <div class="card equal-card">
+                    <h3>New Game &amp; Contract</h3>
+                    <form id="createGameForm" class="form-grid">
+                        <div class="field">
+                            <label>Developer Studio</label>
+                            <select id="gameStudioSelect" required></select>
+                        </div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>Game Title</label>
+                                <input type="text" id="gameTitle" placeholder="Chrono Drift" required>
+                            </div>
+                            <div class="field">
+                                <label>Genre</label>
+                                <input type="text" id="gameGenre" placeholder="Roguelike" required>
+                            </div>
+                        </div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>Target Platform</label>
+                                <input type="text" id="gamePlatform" placeholder="PC / Console" required>
+                            </div>
+                            <div class="field">
+                                <label>Contract Code</label>
+                                <input type="text" id="contractCode" placeholder="CTR-2026-01" required>
+                            </div>
+                        </div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>Dev Share (%)</label>
+                                <input type="number" step="0.1" id="devShare" placeholder="70" required>
+                            </div>
+                            <div class="field">
+                                <label>Advance Budget ($)</label>
+                                <input type="number" step="100" id="advanceBudget" placeholder="25000" required>
+                            </div>
+                        </div>
+                        <label class="checkbox-row">
+                            <input type="checkbox" id="contractExclusive" checked>
+                            <span>Exclusive Publishing Contract</span>
+                        </label>
+                        <button type="submit" class="btn btn-primary">Create Game &amp; Contract</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="hierarchyContainer" class="stack">
+                <p class="muted">Loading publisher portfolio...</p>
+            </div>
+        </section>
+
+        <!-- TAB 3: BUILD RELEASES -->
+        <section id="tab-builds" class="tab-panel">
+            <div class="two-col">
+                <div class="card">
+                    <h2>Upload Build Release</h2>
+                    <p class="hint">Submit a versioned build package for an active game title.</p>
+                    <form id="createBuildForm" class="form-grid">
+                        <div class="field">
+                            <label>Target Game</label>
+                            <select id="buildGameSelect" required></select>
+                        </div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>Version Tag</label>
+                                <input type="text" id="buildVersion" placeholder="v1.0.0" required>
+                            </div>
+                            <div class="field">
+                                <label>Release Stage</label>
+                                <select id="buildStatus">
+                                    <option value="ALPHA">ALPHA</option>
+                                    <option value="BETA">BETA</option>
+                                    <option value="RELEASED">RELEASED</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>File Size (MB)</label>
+                            <input type="number" step="0.1" id="buildSize" placeholder="412.5" required>
+                        </div>
+                        <div class="field">
+                            <label>Changelog</label>
+                            <input type="text" id="buildChangelog" placeholder="Launch build with full achievements" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit Build</button>
+                    </form>
+                </div>
+
+                <div class="right-col-stack single-card-col">
+                    <div class="card stretch-card">
+                        <div class="card-header-bar">
+                            <h2>All Game Builds</h2>
+                            <div class="search-box">
+                                <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <input
+                                    type="text"
+                                    id="buildSearchInput"
+                                    class="search-input"
+                                    placeholder="Search game..."
+                                    oninput="renderBuildsTable()"
+                                >
+                            </div>
+                        </div>
+                        <div class="table-wrap scroll-table-wrap">
+                            <table class="fixed-table">
+                                <colgroup>
+                                    <col style="width: 52px;">
+                                    <col style="width: 28%;">
+                                    <col style="width: 20%;">
+                                    <col style="width: 18%;">
+                                    <col style="width: 16%;">
+                                    <col style="width: 90px;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Game</th>
+                                        <th>Version</th>
+                                        <th>Stage</th>
+                                        <th>Size</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="buildsTableBody">
+                                    <tr><td colspan="6" class="muted">No builds uploaded yet.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast"></div>
+    <script src="app.js?v=7"></script>
+</body>
+</html>
